@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DREADED APES — Apecraft</title>
+  <style>
+    :root { --bg:#0a0612; --panel:#100a1a; --ink:#e9e5ff; --accent:#7DFF5C; --accent2:#9b6bff; --danger:#ff3b81; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji"; background: radial-gradient(1200px 800px at 60% -20%, #2b0f49 0%, #10071d 55%, #07040c 100%); color:var(--ink); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .card { background: radial-gradient(600px 300px at 20% -10%, rgba(125,255,92,0.06), rgba(155,107,255,0.04) 35%, rgba(255,255,255,0.02) 70%); border:1px solid rgba(125,255,92,0.18); border-radius: 18px; box-shadow: 0 16px 60px rgba(0,0,0,0.45), inset 0 0 40px rgba(155,107,255,0.06); overflow:hidden; }
+    header { display:flex; gap:12px; align-items:center; padding:14px 16px; background: linear-gradient(180deg, rgba(155,107,255,0.10), rgba(125,255,92,0.05)); border-bottom: 1px solid rgba(125,255,92,0.25); }
+    header h1 { font-size: 18px; margin:0; letter-spacing: 1.6px; font-weight:900; color:#cfc5ff; text-shadow: 0 0 12px rgba(155,107,255,0.55), 0 0 24px rgba(125,255,92,0.25);} 
+    header .badge { font-size:12px; padding:4px 8px; border:1px solid rgba(255,255,255,0.12); border-radius:999px; opacity:0.9 }
+
+    .controls { display:grid; grid-template-columns: 1fr 1fr; gap:12px; padding:12px; background: linear-gradient(180deg, rgba(155,107,255,0.08), rgba(0,0,0,0)); border-bottom: 1px solid rgba(125,255,92,0.25); }
+    .controls .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .controls label { font-size:12px; opacity:0.8; }
+    input[type="text"], input[type="file"], select { width:100%; padding:10px 12px; background:#0b0714; border:1px solid rgba(155,107,255,0.35); color:var(--ink); border-radius:12px; box-shadow: inset 0 0 22px rgba(155,107,255,0.12); }
+    button { appearance:none; border:none; background: linear-gradient(180deg, var(--accent), #58d942); color:#07140c; padding:12px 16px; border-radius: 14px; font-weight: 800; letter-spacing: 0.3px; cursor:pointer; box-shadow: 0 12px 26px rgba(125,255,92,0.35), 0 0 18px rgba(125,255,92,0.35) inset; transition: transform .08s ease, box-shadow .2s ease; }
+    button:hover{ transform: translateY(-1px); box-shadow: 0 14px 34px rgba(125,255,92,0.45), 0 0 22px rgba(125,255,92,0.45) inset; }
+    button.secondary { background: linear-gradient(180deg, rgba(155,107,255,0.18), rgba(155,107,255,0.10)); color: var(--ink); border:1px solid rgba(155,107,255,0.35); box-shadow: inset 0 0 18px rgba(155,107,255,0.25); }
+    .sl { display:flex; align-items:center; gap:8px; }
+    .sl input[type="range"] { width: 160px; }
+    .hint { font-size:12px; opacity:0.75; }
+
+    .stage { position: relative; background: radial-gradient(800px 500px at 50% 0%, rgba(155,107,255,0.08), rgba(0,0,0,0)); aspect-ratio: 16/9; width: 100%; }
+    canvas { width:100%; height:100%; display:block; background: linear-gradient(180deg, #0b0612, #0a0611 35%, #07040c 100%), repeating-linear-gradient(45deg, rgba(125,255,92,0.04), rgba(125,255,92,0.04) 24px, rgba(155,107,255,0.05) 24px, rgba(155,107,255,0.05) 48px); }
+
+    .hud { position:absolute; inset: 0; pointer-events:none; color:#e9e5ff; font-weight:900; text-shadow:0 0 10px rgba(155,107,255,0.5), 0 2px 10px rgba(0,0,0,0.6); padding:12px; display:flex; justify-content:space-between; }
+    .hud .right { text-align:right; }
+    .hpbar { height:12px; width:200px; border:1px solid rgba(125,255,92,0.5); border-radius:999px; overflow:hidden; background:rgba(155,107,255,0.12); box-shadow:inset 0 0 16px rgba(125,255,92,0.2); }
+    .hpbar > i { display:block; height:100%; background: linear-gradient(90deg, #7DFF5C, #9b6bff); }
+
+    .mobile { display:none; }
+    @media (max-width: 720px){
+      .controls { grid-template-columns: 1fr; }
+      .mobile { display:block; }
+      .stick { position:absolute; bottom:20px; left:20px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); pointer-events:auto; }
+      .stick i { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.15); }
+      .btns { position:absolute; bottom:24px; right:20px; display:flex; gap:12px; }
+      .btns button { pointer-events:auto; padding:16px 18px; font-size:14px; background:rgba(255,255,255,0.08); color:var(--ink); border:1px solid rgba(255,255,255,0.2); box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+    }
+    footer { padding: 10px 14px; font-size: 12px; opacity: 0.8; background: rgba(255,255,255,0.03); border-top: 1px solid rgba(255,255,255,0.06); }
+    a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>🦍 DREADED APES — Apecraft</h1>
+        <span class="badge">Stay Dreaded • Carrd‑ready</span>
+      </header>
+
+      <!-- PLAYER + MUSIC CONTROLS -->
+      <section class="controls">
+        <div class="row">
+          <label for="url">Song URL (mp3/m4a)</label>
+          <input id="url" type="text" placeholder="https://.../track.mp3" />
+        </div>
+        <div class="row">
+          <label for="file">Or choose local audio</label>
+          <input id="file" type="file" accept="audio/*" />
+        </div>
+        <div class="row">
+          <button id="start">▶️ Start Apecraft</button>
+          <button id="pause" class="secondary">⏸️ Pause</button>
+          <div class="sl"><label>Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"/></div>
+        </div>
+        <div class="row hint">
+          Controls: WASD/Arrows to move • Space = Melee • Click / Shift = Shoot • P = Pause • Mobile: left stick + on‑screen buttons.
+        </div>
+      </section>
+
+      <!-- STAGE -->
+      <section class="stage" id="stage">
+        <canvas id="game" width="1280" height="720"></canvas>
+        <div class="hud">
+          <div>
+            <div>Score: <span id="score">0</span></div>
+            <div class="hpbar" aria-label="HP"><i id="hp" style="width:100%"></i></div>
+          </div>
+          <div class="right">
+            <div>Wave: <span id="wave">1</span></div>
+            <div>Weapon: <span id="weapon">Melee</span></div>
+          </div>
+        </div>
+        <!-- Mobile controls -->
+        <div class="mobile">
+          <div class="stick" id="stick"><i id="stickDot"></i></div>
+          <div class="btns">
+            <button id="btnMelee">Melee</button>
+            <button id="btnShoot">Shoot</button>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Drop‑in embed: paste this file into a Carrd <em>Embed</em> element (Pro) or host it and embed via iframe. Replace shapes with your ape/enemy sprites later.
+      </footer>
+    </div>
+  </div>
+
+  <!-- Hidden audio element used by WebAudio -->
+  <audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+(()=>{
+  // Debug helper (toggle to true to see logs in console)
+  const DEBUG=true; const log=(...a)=>{ if(DEBUG) console.log('[Apecraft]',...a); };
+
+  // --------- Helpers
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  const pick = arr => arr[(Math.random()*arr.length)|0];
+
+  // --------- Audio (with graceful fallback)
+  class Sound {
+    constructor(){
+      this.ctx=null; this.srcNode=null; this.gain=null; this.analyser=null; this.audioEl=document.getElementById('audio');
+      this.webAudio=false; // will flip true if graph builds
+    }
+    async init(){
+      if(this.ctx || this.webAudio) return; // already good
+      try{
+        const AC = window.AudioContext||window.webkitAudioContext; if(!AC) throw new Error('No AudioContext');
+        this.ctx = new AC();
+        this.gain = this.ctx.createGain();
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 1024;
+        this.srcNode = this.ctx.createMediaElementSource(this.audioEl);
+        this.srcNode.connect(this.gain);
+        this.gain.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+        this.webAudio=true; log('WebAudio graph created');
+      }catch(e){
+        this.webAudio=false; this.ctx=null; this.gain=null; this.analyser=null; this.srcNode=null; log('WebAudio unavailable, falling back to HTMLAudio', e);
+      }
+    }
+    setVolume(v){ if(this.webAudio && this.gain){ this.gain.gain.value=v; } else { this.audioEl.volume=v; } }
+    setSrc(url){ this.audioEl.srcObject=null; this.audioEl.src=url; }
+    async play(){
+      try{ if(this.ctx && this.ctx.state==='suspended'){ await this.ctx.resume(); log('ctx resumed'); } }catch(e){}
+      try{ await this.audioEl.play(); log('audio playing'); }catch(e){ log('audio play blocked', e); throw e; }
+    }
+    pause(){ try{ this.audioEl.pause(); }catch(e){} }
+    getBeat(){
+      if(!this.webAudio || !this.analyser) return 0; // no beat viz in fallback
+      const arr = new Uint8Array(this.analyser.frequencyBinCount);
+      this.analyser.getByteFrequencyData(arr);
+      let sum=0; for(let i=2;i<32;i++) sum+=arr[i];
+      return clamp(sum/32/255,0,1);
+    }
+  }
+
+  // --------- Game objects
+  class Entity{ constructor(x,y){ this.x=x; this.y=y; this.vx=0; this.vy=0; this.dead=false; } }
+  class Player extends Entity{ constructor(x,y){ super(x,y); this.r=18; this.speed=3.2; this.hp=100; this.cool=0; this.gun=false; this.reload=0; } }
+  class Enemy extends Entity{ constructor(x,y,spd=1.6){ super(x,y); this.r=14; this.speed=spd; this.hp=20; } }
+  class Bullet extends Entity{ constructor(x,y,dx,dy){ super(x,y); const n=Math.hypot(dx,dy)||1; this.vx=dx/n*7; this.vy=dy/n*7; this.r=4; this.life=90; } }
+  class Pickup extends Entity{ constructor(x,y,type){ super(x,y); this.r=10; this.type=type; this.t=0; } }
+
+  // --------- State
+  const cvs = document.getElementById('game');
+  const ctx = cvs.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const hpEl = document.getElementById('hp');
+  const waveEl = document.getElementById('wave');
+  const weaponEl = document.getElementById('weapon');
+  const urlEl = document.getElementById('url');
+  const fileEl = document.getElementById('file');
+  const startBtn = document.getElementById('start');
+  const pauseBtn = document.getElementById('pause');
+  const volEl = document.getElementById('vol');
+
+  const sound = new Sound();
+  let W=cvs.width, H=cvs.height;
+  let player, enemies=[], bullets=[], pickups=[];
+  let keys = {}; let mouse={x:W/2,y:H/2,down:false};
+  let score=0, wave=1, running=false, last=0, shake=0;
+
+  const RESIZE=()=>{ const rect=cvs.parentElement.getBoundingClientRect(); const ratio=16/9; let w=rect.width, h=w/ratio; cvs.style.height=h+"px"; };
+  window.addEventListener('resize', RESIZE); RESIZE();
+
+  // Input
+  window.addEventListener('keydown', e=>{ if(e.code==='KeyP'){togglePause();} keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+  window.addEventListener('keyup', e=>{ keys[e.code]=false; });
+  cvs.addEventListener('mousemove', e=>{ const r=cvs.getBoundingClientRect(); mouse.x=(e.clientX-r.left)/r.width*W; mouse.y=(e.clientY-r.top)/r.height*H; });
+  cvs.addEventListener('mousedown', ()=>{ mouse.down=true; });
+  window.addEventListener('mouseup', ()=>{ mouse.down=false; });
+
+  // Mobile stick
+  const stick = document.getElementById('stick');
+  const stickDot = document.getElementById('stickDot');
+  let stickActive=false, stickVec={x:0,y:0};
+  function stickHandler(el){
+    const onMove = (cx,cy)=>{
+      const r=el.getBoundingClientRect(); const x=cx-r.left- r.width/2; const y=cy-r.top- r.height/2; const mag=Math.hypot(x,y); const max=r.width*0.35; const nx = x/(mag||1); const ny = y/(mag||1); const k=Math.min(mag,max)/max; stickVec.x=nx*k; stickVec.y=ny*k; stickDot.style.transform=`translate(${nx*max}px, ${ny*max}px)`;
+    };
+    el.addEventListener('pointerdown', e=>{ stickActive=true; el.setPointerCapture(e.pointerId); onMove(e.clientX,e.clientY); });
+    el.addEventListener('pointermove', e=>{ if(stickActive) onMove(e.clientX,e.clientY); });
+    el.addEventListener('pointerup', e=>{ stickActive=false; stickVec.x=stickVec.y=0; stickDot.style.transform='translate(-50%, -50%)'; });
+  }
+  if(stick) stickHandler(stick);
+  document.getElementById('btnMelee')?.addEventListener('click', ()=> melee());
+  document.getElementById('btnShoot')?.addEventListener('click', ()=> shoot());
+
+  // Gameplay
+  function reset(){
+    log('reset()');
+    player = new Player(W/2,H/2);
+    enemies.length=0; bullets.length=0; pickups.length=0; score=0; wave=1; running=true; shake=0;
+    for(let i=0;i<8;i++) spawnEnemy();
+    scoreEl.textContent=score; waveEl.textContent=wave; weaponEl.textContent='Melee';
+  }
+
+  function spawnEnemy(){
+    const edge = pick(['top','bottom','left','right']);
+    let x=rand(0,W), y=rand(0,H);
+    if(edge==='top') y=-20; if(edge==='bottom') y=H+20; if(edge==='left') x=-20; if(edge==='right') x=W+20;
+    enemies.push(new Enemy(x,y, rand(1.2, 2.0) + wave*0.05));
+  }
+
+  function dropPickup(x,y){ if(Math.random()<0.28) pickups.push(new Pickup(x,y, pick(['blaster','heal']))); }
+
+  function damagePlayer(d){ player.hp = clamp(player.hp - d, 0, 100); hpEl.style.width = player.hp + '%'; if(player.hp<=0){ running=false; }
+    shake = Math.min(12, shake+6);
+  }
+
+  function healPlayer(v){ player.hp = clamp(player.hp + v, 0, 100); hpEl.style.width = player.hp + '%'; }
+
+  function melee(){
+    if(player.cool>0) return; player.cool=18;
+    for(const e of enemies){ if(e.dead) continue; if(dist(player,e) < player.r+e.r+22){ e.hp -= 20; if(e.hp<=0){ e.dead=true; score+=10; dropPickup(e.x,e.y);} }}
+  }
+
+  function shoot(){
+    if(!player.gun || player.reload>0) return; player.reload=10;
+    const dx = mouse.x - player.x, dy = mouse.y - player.y; bullets.push(new Bullet(player.x, player.y, dx, dy));
+  }
+
+  function update(dt){
+    const beat = sound.getBeat();
+    if(beat>0.5) shake = Math.max(shake, beat*4);
+    if(shake>0) shake*=0.92;
+
+    let mx = (keys['KeyD']||keys['ArrowRight']?1:0) - (keys['KeyA']||keys['ArrowLeft']?1:0) + stickVec.x;
+    let my = (keys['KeyS']||keys['ArrowDown']?1:0) - (keys['KeyW']||keys['ArrowUp']?1:0) + stickVec.y;
+    const m = Math.hypot(mx,my) || 1; mx/=m; my/=m;
+    player.x = clamp(player.x + mx*player.speed, player.r, W-player.r);
+    player.y = clamp(player.y + my*player.speed, player.r, H-player.r);
+
+    if(keys['Space']) melee();
+    if(mouse.down || keys['ShiftLeft'] || keys['ShiftRight']) shoot();
+    if(player.cool>0) player.cool-=1;
+    if(player.reload>0) player.reload-=1;
+
+    for(const e of enemies){ if(e.dead) continue; const dx=player.x-e.x, dy=player.y-e.y; const n=Math.hypot(dx,dy)||1; e.vx=dx/n*e.speed; e.vy=dy/n*e.speed; e.x+=e.vx; e.y+=e.vy; if(dist(e,player) < e.r+player.r){ damagePlayer(0.6); } }
+
+    for(const b of bullets){ b.x+=b.vx; b.y+=b.vy; b.life--; if(b.life<=0) b.dead=true; if(b.x<0||b.x>W||b.y<0||b.y>H) b.dead=true; }
+
+    for(const e of enemies){ if(e.dead) continue; for(const b of bullets){ if(b.dead) continue; if(Math.hypot(e.x-b.x, e.y-b.y) < e.r + b.r){ e.hp-=22; b.dead=true; if(e.hp<=0){ e.dead=true; score+=10; dropPickup(e.x,e.y);} } } }
+
+    for(const p of pickups){ p.t+=dt; if(Math.hypot(p.x-player.x,p.y-player.y)< p.r+player.r){ if(p.type==='blaster'){ player.gun=true; weaponEl.textContent='Blaster'; } if(p.type==='heal'){ healPlayer(25);} p.dead=true; } }
+
+    enemies = enemies.filter(e=>!e.dead);
+    bullets = bullets.filter(b=>!b.dead);
+    pickups = pickups.filter(p=>!p.dead);
+
+    if(enemies.length===0){ wave++; waveEl.textContent = wave; for(let i=0;i<6+wave;i++) spawnEnemy(); }
+
+    scoreEl.textContent = score;
+  }
+
+  function draw(){
+    const sx = (Math.random()-0.5)*shake; const sy=(Math.random()-0.5)*shake; ctx.setTransform(1,0,0,1, sx, sy);
+
+    ctx.clearRect(-sx,-sy,W,H);
+
+    ctx.save();
+    const t=performance.now()*0.0002; ctx.strokeStyle = `rgba(125,255,92,${0.06 + sound.getBeat()*0.12})`;
+    ctx.lineWidth = 1;
+    for(let x=0; x<W; x+=48){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=((t*120)%48); y<H; y+=48){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+
+    for(const p of pickups){ ctx.beginPath(); ctx.lineWidth=2; ctx.strokeStyle=(p.type==='blaster')?'#7DFF5C':'#9b6bff'; const s = 10 + Math.sin(p.t*0.01)*2; ctx.rect(p.x-s, p.y-s, s*2, s*2); ctx.stroke(); }
+
+    ctx.save(); ctx.translate(player.x, player.y);
+    ctx.fillStyle = '#241135'; ctx.beginPath(); ctx.arc(0,0, player.r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(125,255,92,0.65)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0, player.r+3, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#c9a97a'; ctx.beginPath(); ctx.arc(0,0, player.r*0.55, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0a0a0a'; ctx.beginPath(); ctx.arc(-5,-3,2.5,0,6.28); ctx.arc(5,-3,2.5,0,6.28); ctx.fill();
+    if(player.gun){ ctx.shadowColor = 'rgba(125,255,92,0.75)'; ctx.shadowBlur=14; ctx.strokeStyle = '#7DFF5C'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0, player.r+7, 0, Math.PI*2); ctx.stroke(); ctx.shadowBlur=0; }
+    if(player.cool>12){ ctx.strokeStyle='rgba(155,107,255,0.55)'; ctx.beginPath(); ctx.arc(0,0, player.r+22, 0, Math.PI*2); ctx.stroke(); }
+    ctx.restore();
+
+    for(const e of enemies){ ctx.save(); ctx.translate(e.x,e.y); ctx.fillStyle = '#9b1b7a'; ctx.beginPath(); ctx.arc(0,0,e.r,0,6.28); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(-e.r, -e.r-8, (e.hp/20)*e.r*2, 4); ctx.restore(); }
+
+    ctx.fillStyle = '#e8f9ff'; for(const b of bullets){ ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,6.28); ctx.fill(); }
+
+    ctx.save(); ctx.globalAlpha=0.08; ctx.fillStyle='#7DFF5C'; ctx.font='900 72px system-ui'; ctx.fillText('STAY DREADED', 24, H-24); ctx.restore();
+
+    ctx.setTransform(1,0,0,1,0,0);
+  }
+
+  function loop(ts){ if(!last) last=ts; const dt=ts-last; last=ts; if(running){ update(dt); draw(); } requestAnimationFrame(loop); }
+
+  function togglePause(){
+    running = !running;
+    pauseBtn.textContent = running? '⏸️ Pause' : '▶️ Resume';
+    if(!running){ try{ sound.pause(); }catch(e){} }
+    else { (async()=>{ try{ await sound.init(); if(sound.ctx?.state==='suspended') await sound.ctx.resume(); await sound.play(); }catch(e){ log('resume fail', e);} })(); }
+  }
+
+  volEl.addEventListener('input', ()=> sound.setVolume(parseFloat(volEl.value)) );
+  pauseBtn.addEventListener('click', togglePause);
+
+  startBtn.addEventListener('click', async ()=>{
+    log('start clicked');
+    await sound.init();
+    try{ if(sound.ctx && sound.ctx.state==='suspended'){ await sound.ctx.resume(); log('ctx resume on start'); } }catch(e){}
+
+    const f = fileEl.files?.[0];
+    if(f){ const objUrl = URL.createObjectURL(f); sound.setSrc(objUrl); log('local file set'); }
+    else if(urlEl.value){ sound.setSrc(urlEl.value.trim()); log('url set'); }
+    else { alert('Select a song (file) or paste a direct URL to start.'); return; }
+
+    sound.setVolume(parseFloat(volEl.value));
+    // Important: load the audio element to prep media
+    try{ sound.audioEl.load(); }catch(e){}
+
+    reset(); // always initialize game
+    running = true;
+
+    try{ await sound.play(); }
+    catch(e){
+      // Autoplay blocked or CORS — game still runs. For CORS, local file should work.
+      log('audio play blocked or failed. Try choosing a local .mp3 or a CORS-enabled URL.');
+    }
+  });
+
+  // Safety: resume AudioContext on any user gesture (iOS)
+  window.addEventListener('pointerdown', async ()=>{ try{ if(sound.ctx && sound.ctx.state==='suspended') await sound.ctx.resume(); }catch(e){} });
+
+  // expose minimal API
+  window.Apecraft = { startWithUrl: async (u)=>{ urlEl.value=u; startBtn.click(); }, pause: ()=>togglePause(), setVolume: (v)=>{ volEl.value=v; sound.setVolume(v); } };
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
